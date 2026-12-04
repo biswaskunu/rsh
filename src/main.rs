@@ -48,10 +48,21 @@ fn main(){
 
             match command {
                 "cd" => {
-                    // default to '/' as new directory if one was not provided
-                    let new_dir = args.peekable().peek().map_or("/", |x: &&str | *x);
+                    // default to '/home/' as new directory if one was not provided
+                    let home_dir = env::var("HOME");
 
-                    let root = Path::new(new_dir);
+                    let new_dir = match args.peekable().peek() {
+                        Some(path) => *path,
+                        None => match home_dir {
+                            Ok(ref path) => path.as_str(),
+                            Err(e) => {
+                                eprintln!("rsh: cd: HOME not set: {e}");
+                                continue;
+                            }
+                        },
+                    };
+
+                    let root = Path::new(&new_dir);
                     if let Err(e) = env::set_current_dir(&root) {
                         eprintln!("{}", e);
                     }
