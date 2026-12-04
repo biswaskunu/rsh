@@ -1,4 +1,6 @@
+use std::env;
 use std::io::{Write, stdin, stdout};
+use std::path::Path;
 use std::process::Command;
 
 fn main(){
@@ -17,11 +19,25 @@ fn main(){
         let args = parts;
 
 
-        let mut child = Command::new(command)
-            .args(args)
-            .spawn()
-            .unwrap();
+        match command {
+            "cd" => {
+                // default to '/' as new directory if one was not provided
+                let new_dir = args.peekable().peek().map_or("/", |x: &&str| *x);
 
-        let _ = child.wait();
+                let root = Path::new(new_dir);
+                if let Err(e) = env::set_current_dir(&root) {
+                    eprintln!("{}", e);
+                }
+            },
+
+            command => {
+                let mut child = Command::new(command)
+                    .args(args)
+                    .spawn()
+                    .unwrap();
+
+                let _ = child.wait();
+            }
+        }
     }
 }
