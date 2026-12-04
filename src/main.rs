@@ -1,6 +1,5 @@
 use core::panic;
 use std::env;
-use std::fs::File;
 use std::io::{ErrorKind, Write, stdin, stdout};
 use std::path::Path;
 use std::process::{Child, ChildStdout, Command, Stdio};
@@ -91,6 +90,7 @@ fn main(){
                             .kind() {
                                 ErrorKind::NotFound => {
                                     eprintln!("rsh: command not found: {command}");
+                                    break;
                                 }
                                 other_error => {
                                     eprintln!("rsh: failed to execute {command}: {other_error}");
