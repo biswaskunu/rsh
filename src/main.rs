@@ -1,3 +1,4 @@
+use core::panic;
 use std::env;
 use std::io::{Write, stdin, stdout};
 use std::path::Path;
@@ -8,7 +9,9 @@ fn main(){
     // need to explicitly flush this to ensure it prints before read_line
     loop{
         print!("rsh-> ");
-        let _ = stdout().flush();
+        if let Err(e) = stdout().flush() {
+            panic!("{}",e);
+        }
 
         let mut input = String::new();
         stdin().read_line(&mut input).unwrap();
@@ -33,12 +36,14 @@ fn main(){
             "exit" => return,
 
             command => {
-                let mut child = Command::new(command)
+                let child = Command::new(command)
                     .args(args)
-                    .spawn()
-                    .unwrap();
+                    .spawn();
 
-                let _ = child.wait();
+                let _ = match child{
+                    Ok(mut c) => c.wait(),
+                    Err(e) => panic!("{}",e)
+                };
             }
         }
     }
