@@ -42,7 +42,10 @@ fn main(){
 
             // everything after the first whitespace character is interpreted as args to the command
             let mut parts = command_line.into_iter();
-            let command = parts.next().unwrap();  //erroor to be handeled
+            let command = match parts.next(){
+                Some(s) => s,
+                None => continue
+            };
             let args = parts;
 
 
