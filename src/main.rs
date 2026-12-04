@@ -1,6 +1,7 @@
 use core::panic;
 use std::env;
-use std::io::{Write, stdin, stdout};
+use std::fs::File;
+use std::io::{ErrorKind, Write, stdin, stdout};
 use std::path::Path;
 use std::process::{Child, ChildStdout, Command, Stdio};
 
@@ -86,10 +87,15 @@ fn main(){
                             }
                             children.push(c);
                         },
-                        Err(e) => {
-                            previous_stdout = None;
-                            eprintln!("{}", e);
-                        },
+                        Err(error) => match error
+                            .kind() {
+                                ErrorKind::NotFound => {
+                                    eprintln!("rsh: command not found: {command}");
+                                }
+                                other_error => {
+                                    eprintln!("rsh: failed to execute {command}: {other_error}");
+                                }
+                            },
                     };
                 }
             }
