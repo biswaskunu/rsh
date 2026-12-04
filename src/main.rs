@@ -56,6 +56,13 @@ fn main(){
                         eprintln!("{}", e);
                     }
                 },
+                "pwd" => {
+                    let current_dir = env::current_dir();
+                    match current_dir {
+                        Ok(path) => println!("{}", path.display()),
+                        Err(e) => eprintln!("rsh: pwd error:  {e}")
+                    }
+                }
                 
                 "exit" => return,
 
