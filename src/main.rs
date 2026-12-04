@@ -12,7 +12,18 @@ fn main(){
         }
 
         let mut input = String::new();
-        stdin().read_line(&mut input).unwrap();
+        match stdin().read_line(&mut input){
+            Ok(0) => break,
+            Ok(_) => {
+                if input.trim().is_empty() {
+                    continue;
+                }
+            },
+            Err(e) => {
+                eprintln!("rsh: failed to read input: {e}");
+                continue;
+            }
+        }
 
         // must be peekable so we know when we are on the last command
         let mut full_commands = parse_pipeline(&input).into_iter().peekable();
