@@ -5,8 +5,6 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 fn main(){
-    // use the `>` character as the prompt
-    // need to explicitly flush this to ensure it prints before read_line
     loop{
         print!("rsh-> ");
         if let Err(e) = stdout().flush() {
@@ -17,13 +15,13 @@ fn main(){
         stdin().read_line(&mut input).unwrap();
 
         // must be peekable so we know when we are on the last command
-        let mut full_commands = input.trim().split(" | ").peekable();
+        let mut full_commands = parse_pipeline(&input).into_iter().peekable();
         let mut previous_command = None;
 
         while let Some(command_line) = full_commands.next()  {
 
             // everything after the first whitespace character is interpreted as args to the command
-            let mut parts = command_line.trim().split_whitespace();
+            let mut parts = command_line.into_iter();
             let command = parts.next().unwrap();  //erroor to be handeled
             let args = parts;
 
@@ -75,4 +73,15 @@ fn main(){
         }
 
     }
+}
+
+fn parse_pipeline(input: &str) -> Vec<Vec<&str>> {
+    input.trim()
+        .split('|')
+        .map(|command| {
+            command
+                .split_whitespace()
+                .collect()
+        })
+        .collect()
 }
