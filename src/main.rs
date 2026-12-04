@@ -20,10 +20,10 @@ fn main(){
         let mut full_commands = input.trim().split(" | ").peekable();
         let mut previous_command = None;
 
-        while let Some(_) = full_commands.next()  {
+        while let Some(command_line) = full_commands.next()  {
 
             // everything after the first whitespace character is interpreted as args to the command
-            let mut parts = input.trim().split_whitespace();
+            let mut parts = command_line.trim().split_whitespace();
             let command = parts.next().unwrap();  //erroor to be handeled
             let args = parts;
 
@@ -61,7 +61,10 @@ fn main(){
                         .spawn();
 
                     match output {
-                        Ok(c) => { previous_command = Some(c); },
+                        Ok(mut c) => { 
+                            let _ = c.wait();
+                            previous_command = Some(c);
+                        },
                         Err(e) => {
                             previous_command = None;
                             eprintln!("{}", e);
@@ -70,6 +73,6 @@ fn main(){
                 }
             }
         }
-        
+
     }
 }
