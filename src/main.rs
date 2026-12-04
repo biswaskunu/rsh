@@ -25,8 +25,16 @@ fn main(){
             }
         }
 
+        let commands = match parse_pipeline(&input) {
+            Ok(commands) => commands,
+            Err(e) => {
+                eprintln!("rsh: {e}");
+                continue;
+            }
+        };
+
         // must be peekable so we know when we are on the last command
-        let mut full_commands = parse_pipeline(&input).into_iter().peekable();
+        let mut full_commands = commands.into_iter().peekable();
         let mut previous_stdout: Option<ChildStdout> = None;
         let mut children: Vec<Child> = Vec::new();
 
@@ -97,13 +105,18 @@ fn main(){
     }
 }
 
-fn parse_pipeline(input: &str) -> Vec<Vec<&str>> {
+fn parse_pipeline(input: &str) -> Result<Vec<Vec<&str>>, String> {
     input.trim()
         .split('|')
         .map(|command| {
-            command
-                .split_whitespace()
-                .collect()
+
+            let parts: Vec<&str> = command.split_whitespace().collect();
+            if parts.is_empty() {
+                return Err("Empty command in pipeline".to_string());
+            }
+
+            Ok(parts)
+
         })
-        .collect()
+        .collect::<Result<Vec<_>, String>>()
 }
