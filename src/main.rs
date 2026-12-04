@@ -1,4 +1,3 @@
-use core::panic;
 use std::env;
 use std::io::{ErrorKind, Write, stdin, stdout};
 use std::path::Path;
@@ -8,7 +7,8 @@ fn main(){
     loop{
         print!("rsh-> ");
         if let Err(e) = stdout().flush() {
-            panic!("{}",e);
+            eprintln!("{e}");
+            break;
         }
 
         let mut input = String::new();
