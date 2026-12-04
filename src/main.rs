@@ -2,7 +2,7 @@ use core::panic;
 use std::env;
 use std::io::{Write, stdin, stdout};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdout, Command, Stdio};
 
 fn main(){
     loop{
@@ -16,7 +16,8 @@ fn main(){
 
         // must be peekable so we know when we are on the last command
         let mut full_commands = parse_pipeline(&input).into_iter().peekable();
-        let mut previous_command = None;
+        let mut previous_stdout: Option<ChildStdout> = None;
+        let mut children: Vec<Child> = Vec::new();
 
         while let Some(command_line) = full_commands.next()  {
 
@@ -40,9 +41,10 @@ fn main(){
                 "exit" => return,
 
                 command => {
-                    let stdin = previous_command
-                        .map_or(
-                            Stdio::inherit(), |output: Child| Stdio::from(output.stdout.unwrap()));
+                    let stdin = match previous_stdout.take() {
+                        Some(output) => Stdio::from(output),
+                        None => Stdio::inherit(),
+                    };
 
                     let stdout = if full_commands.peek().is_some() {
                         // there is another command piped behind this one ,prepare to send output to the next command
@@ -60,15 +62,24 @@ fn main(){
 
                     match output {
                         Ok(mut c) => { 
-                            let _ = c.wait();
-                            previous_command = Some(c);
+                            if full_commands.peek().is_some() {
+                                previous_stdout = c.stdout.take();
+                            }
+                            children.push(c);
                         },
                         Err(e) => {
-                            previous_command = None;
+                            previous_stdout = None;
                             eprintln!("{}", e);
                         },
                     };
                 }
+            }
+        }
+
+        // waiting for every child to avoid deadlock
+        for mut child in children {
+            if let Err(e) = child.wait() {
+                eprintln!("rsh: failed to wait for child: {}", e);
             }
         }
 
