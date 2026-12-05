@@ -3,8 +3,8 @@ use std::io::{ErrorKind, Write, stdin, stdout};
 use std::path::Path;
 use std::process::{Child, ChildStdout, Command, Stdio};
 
-fn main(){
-    loop{
+fn main() {
+    loop {
         print!("rsh-> ");
         if let Err(e) = stdout().flush() {
             eprintln!("{e}");
@@ -12,13 +12,13 @@ fn main(){
         }
 
         let mut input = String::new();
-        match stdin().read_line(&mut input){
+        match stdin().read_line(&mut input) {
             Ok(0) => break,
             Ok(_) => {
                 if input.trim().is_empty() {
                     continue;
                 }
-            },
+            }
             Err(e) => {
                 eprintln!("rsh: failed to read input: {e}");
                 continue;
@@ -38,16 +38,14 @@ fn main(){
         let mut previous_stdout: Option<ChildStdout> = None;
         let mut children: Vec<Child> = Vec::new();
 
-        while let Some(command_line) = full_commands.next()  {
-
+        while let Some(command_line) = full_commands.next() {
             // everything after the first whitespace character is interpreted as args to the command
             let mut parts = command_line.into_iter();
-            let command = match parts.next(){
+            let command = match parts.next() {
                 Some(s) => s,
-                None => continue
+                None => continue,
             };
             let args = parts;
-
 
             match command {
                 "cd" => {
@@ -66,18 +64,18 @@ fn main(){
                     };
 
                     let root = Path::new(&new_dir);
-                    if let Err(e) = env::set_current_dir(&root) {
+                    if let Err(e) = env::set_current_dir(root) {
                         eprintln!("{}", e);
                     }
-                },
+                }
                 "pwd" => {
                     let current_dir = env::current_dir();
                     match current_dir {
                         Ok(path) => println!("{}", path.display()),
-                        Err(e) => eprintln!("rsh: pwd error:  {e}")
+                        Err(e) => eprintln!("rsh: pwd error:  {e}"),
                     }
                 }
-                
+
                 "exit" => return,
 
                 command => {
@@ -101,22 +99,21 @@ fn main(){
                         .spawn();
 
                     match output {
-                        Ok(mut c) => { 
+                        Ok(mut c) => {
                             if full_commands.peek().is_some() {
                                 previous_stdout = c.stdout.take();
                             }
                             children.push(c);
+                        }
+                        Err(error) => match error.kind() {
+                            ErrorKind::NotFound => {
+                                eprintln!("rsh: command not found: {command}");
+                                break;
+                            }
+                            other_error => {
+                                eprintln!("rsh: failed to execute {command}: {other_error}");
+                            }
                         },
-                        Err(error) => match error
-                            .kind() {
-                                ErrorKind::NotFound => {
-                                    eprintln!("rsh: command not found: {command}");
-                                    break;
-                                }
-                                other_error => {
-                                    eprintln!("rsh: failed to execute {command}: {other_error}");
-                                }
-                            },
                     };
                 }
             }
@@ -128,22 +125,20 @@ fn main(){
                 eprintln!("rsh: failed to wait for child: {}", e);
             }
         }
-
     }
 }
 
 fn parse_pipeline(input: &str) -> Result<Vec<Vec<&str>>, String> {
-    input.trim()
+    input
+        .trim()
         .split('|')
         .map(|command| {
-
             let parts: Vec<&str> = command.split_whitespace().collect();
             if parts.is_empty() {
                 return Err("Empty command in pipeline".to_string());
             }
 
             Ok(parts)
-
         })
         .collect::<Result<Vec<_>, String>>()
 }

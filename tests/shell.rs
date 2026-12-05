@@ -119,9 +119,7 @@ fn cd_without_arguments_uses_home() {
 
 #[test]
 fn cd_invalid_directory_reports_error() {
-    let output = run_shell(
-        "cd /this/directory/should/not/exist/rsh_test\nexit\n"
-    );
+    let output = run_shell("cd /this/directory/should/not/exist/rsh_test\nexit\n");
 
     assert!(!stderr(&output).is_empty());
 }
@@ -144,20 +142,14 @@ fn executes_command_with_arguments() {
 
 #[test]
 fn handles_invalid_command() {
-    let output = run_shell(
-        "rsh_nonexistent_command_12345\nexit\n"
-    );
+    let output = run_shell("rsh_nonexistent_command_12345\nexit\n");
 
-    assert!(
-        stderr(&output).contains("command not found")
-    );
+    assert!(stderr(&output).contains("command not found"));
 }
 
 #[test]
 fn continues_after_invalid_command() {
-    let output = run_shell(
-        "rsh_nonexistent_command_12345\necho recovered\nexit\n"
-    );
+    let output = run_shell("rsh_nonexistent_command_12345\necho recovered\nexit\n");
 
     assert!(stdout(&output).contains("recovered"));
 }
@@ -168,27 +160,21 @@ fn continues_after_invalid_command() {
 fn rejects_leading_pipe() {
     let output = run_shell("| ls\nexit\n");
 
-    assert!(
-        stderr(&output).contains("Empty command in pipeline")
-    );
+    assert!(stderr(&output).contains("Empty command in pipeline"));
 }
 
 #[test]
 fn rejects_trailing_pipe() {
     let output = run_shell("ls |\nexit\n");
 
-    assert!(
-        stderr(&output).contains("Empty command in pipeline")
-    );
+    assert!(stderr(&output).contains("Empty command in pipeline"));
 }
 
 #[test]
 fn rejects_consecutive_pipes() {
     let output = run_shell("ls || wc\nexit\n");
 
-    assert!(
-        stderr(&output).contains("Empty command in pipeline")
-    );
+    assert!(stderr(&output).contains("Empty command in pipeline"));
 }
 
 // 5. Pipeline execution
@@ -202,18 +188,14 @@ fn executes_two_command_pipeline() {
 
 #[test]
 fn executes_three_command_pipeline() {
-    let output = run_shell(
-        "seq 5 | grep 3 | wc -l\nexit\n"
-    );
+    let output = run_shell("seq 5 | grep 3 | wc -l\nexit\n");
 
     assert!(stdout(&output).contains("1"));
 }
 
 #[test]
 fn executes_pipeline_with_large_output() {
-    let output = run_shell(
-        "seq 1000000 | wc -l\nexit\n"
-    );
+    let output = run_shell("seq 1000000 | wc -l\nexit\n");
 
     assert!(
         stdout(&output).contains("1000000"),
@@ -224,9 +206,7 @@ fn executes_pipeline_with_large_output() {
 
 #[test]
 fn executes_multiple_pipelines_in_one_session() {
-    let output = run_shell(
-        "printf hello | wc -c\nseq 5 | wc -l\nexit\n"
-    );
+    let output = run_shell("printf hello | wc -c\nseq 5 | wc -l\nexit\n");
 
     let result = stdout(&output);
 
@@ -238,18 +218,14 @@ fn executes_multiple_pipelines_in_one_session() {
 
 #[test]
 fn shell_survives_malformed_pipeline() {
-    let output = run_shell(
-        "ls || wc\necho still_running\nexit\n"
-    );
+    let output = run_shell("ls || wc\necho still_running\nexit\n");
 
     assert!(stdout(&output).contains("still_running"));
 }
 
 #[test]
 fn shell_survives_invalid_directory_and_continues() {
-    let output = run_shell(
-        "cd /invalid/rsh/path\n echo still_running\nexit\n"
-    );
+    let output = run_shell("cd /invalid/rsh/path\n echo still_running\nexit\n");
 
     assert!(stdout(&output).contains("still_running"));
 }
